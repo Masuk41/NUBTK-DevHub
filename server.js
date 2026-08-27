@@ -2,6 +2,7 @@ import express from "express";
 import mongoose from "mongoose";
 import cors from "cors";
 import dotenv from "dotenv";
+
 import userRoutes from "./routes/users.js";
 import mentorRoutes from "./routes/mentors.js";
 import eventRoutes from "./routes/events.js";
@@ -23,10 +24,11 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // MongoDB Connection
-
 mongoose
   .connect(process.env.MONGODB_URI)
-  .then(() => console.log("✓ MongoDB connected"))
+  .then(() => {
+    console.log("✓ MongoDB connected");
+  })
   .catch((err) => {
     console.warn("⚠ MongoDB connection error:", err.message);
     console.warn(
@@ -47,12 +49,18 @@ app.use("/api/resources", resourceRoutes);
 
 // Health check
 app.get("/api/health", (req, res) => {
-  res.json({ status: "Server is running" });
+  const dbConnected = mongoose.connection.readyState === 1;
+
+  res.json({
+    status: "Server is running",
+    mongodb: dbConnected ? "connected" : "not connected",
+  });
 });
 
 // Error handling
 app.use((err, req, res, next) => {
   console.error(err);
+
   res.status(err.status || 500).json({
     message: err.message || "Internal server error",
   });
@@ -60,9 +68,12 @@ app.use((err, req, res, next) => {
 
 // 404 handler
 app.use((req, res) => {
-  res.status(404).json({ message: "Route not found" });
+  res.status(404).json({
+    message: "Route not found",
+  });
 });
 
+// Start server
 app.listen(PORT, () => {
   console.log(`✓ Server running on http://localhost:${PORT}`);
   console.log(`✓ API available at http://localhost:${PORT}/api`);

@@ -50,13 +50,21 @@ app.use("/api/resources", resourceRoutes);
 // Health check
 app.get("/api/health", (req, res) => {
   const dbConnected = mongoose.connection.readyState === 1;
+  const mongoUri = process.env.MONGODB_URI;
 
   res.json({
     status: "Server is running",
-    mongodb: dbConnected ? "connected" : "not connected",
+
+    mongodb: {
+      connected: dbConnected,
+      readyState: mongoose.connection.readyState,
+      envLoaded: !!mongoUri,
+      uri: mongoUri
+        ? mongoUri.replace(/\/\/([^:]+):([^@]+)@/, "//$1:****@")
+        : "MONGODB_URI is NOT available",
+    },
   });
 });
-
 // Error handling
 app.use((err, req, res, next) => {
   console.error(err);
